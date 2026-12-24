@@ -1,0 +1,20 @@
+ID,Componente,Nombre,Descripción,Destacado,Orden,Publicar,Principal (máx. 6)
+S01,C1,Formulación y gestión automatizada de proyectos,"Formulación de propuestas para fondos y ejecución con marco lógico, metas, presupuesto, fichas e informes que se generan solos.",No,1,Sí,Sí
+S17,C1,Monitoreo y evaluación digital (MEL),"Líneas de base, encuestas e indicadores del marco lógico en tableros para ONG, fondos y donantes.",No,2,Sí,Sí
+S02,C1,Plataformas de gestión de información,"Tableros por área, padrón, documentos, reportes y roles de equipo en un solo lugar.",No,3,Sí,No
+S04,C1,Formularios inteligentes,"Registro de asistencia, encuestas, inspecciones y pruebas de entrada y salida conectados a la base de datos.",No,4,Sí,No
+S14,C2,Trazabilidad y cumplimiento EUDR,"Parcelas georreferenciadas, análisis de deforestación y ficha de trazabilidad por lote para demostrar que el café y el cacao que llegan a Europa no vienen de áreas deforestadas.",Sí,5,Sí,Sí
+S13,C2,Diseño y plan de manejo de fincas agroforestales,"Diseño del sistema agroforestal, planificación por parcela y plan de manejo automatizado con especies, labores, calendario y costos.",No,6,Sí,No
+S05,C2,Finca digital,"Diagnóstico agroecológico, plan de mejora por parcela, restauración en mapa y seguimiento del técnico.",No,7,Sí,No
+S09,C2,SIC y certificaciones digitales,"Sistema interno de control para orgánico, comercio justo y Rainforest Alliance: inspecciones en el celular, riesgos, sanciones, evidencias y reportes para la certificadora.",No,8,Sí,No
+S03,C2,Aplicativos de campo sin conexión,"Fichas con GPS, fotos y firma que se guardan sin señal y se envían al volver. Se instalan con un código QR.",No,9,Sí,Sí
+S10,C3,Viveros agroforestales digitales,"Gestión de viveros de gran escala para restauración: lotes de plantones por especie, etapas, mermas, despachos y costos.",No,10,Sí,No
+S11,C3,Monitoreo digital de restauración,"Crecimiento, sobrevivencia y estado de las especies en parcelas permanentes, con GPS, fotos por campaña y tableros.",No,11,Sí,No
+S15,C3,MRV digital de carbono,"Medición, reporte y verificación de la captura de carbono en sistemas agroforestales y áreas restauradas, con parcelas de muestreo y tableros.",No,12,Sí,No
+S18,C3,Vigilancia territorial comunitaria,"Patrullajes, alertas de deforestación y denuncias con GPS, fotos y videos para comités de vigilancia y comunidades.",No,13,Sí,No
+S16,C4,Acopio y comercialización cooperativa,"Entregas por socio, calidad y taza, lotes y contratos, con pagos, adelantos, premios y liquidaciones automáticas.",No,14,Sí,Sí
+S19,C4,Fondos rotatorios y crédito,"Seguimiento de préstamos, cuotas, pagos y morosidad de socios y grupos, con avisos automáticos.",No,15,Sí,No
+S07,C4,Negocios digitales y planes de negocio,"Planes de negocio automatizados para emprendedores rurales, con costos, ingresos y seguimiento.",No,16,Sí,No
+S06,C4,Agentes virtuales con IA,"Asistentes por WhatsApp que responden a socios y participantes, y pasan a una persona cuando hace falta.",No,17,Sí,No
+S08,C4,Páginas web,"Sitios para organizaciones, proyectos y productores, como esta misma página.",No,18,Sí,No
+S12,C5,Capacitación digital,"Cursos y talleres para profesionales, técnicos, estudiantes, promotores y productores, con pruebas de entrada y salida y certificados.",No,19,Sí,Sí
