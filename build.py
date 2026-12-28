@@ -9,7 +9,7 @@ Para --descargar, la hoja debe estar compartida como «Cualquier persona con el
 enlace puede ver». Solo se publican las filas con «Publicar» = Sí.
 No necesita librerías externas.
 """
-import csv, io, json, math, os, sys, unicodedata, urllib.request
+import csv, json, math, os, re, sys, unicodedata, urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 HOJA = os.environ.get('CATALOGO_ID', '1h3npwXCSTX6-h_rkpl5rw2yaVSIv7y8Pbf-WQvif6KI')
@@ -17,10 +17,10 @@ PESTANAS = {'Componentes': 1, 'Servicios': 2, 'Proyectos': 3, 'Aplicativos': 4, 
 CAT_DIR = os.path.join(AQUI, 'datos', 'catalogo')
 GEO_DIR = os.path.join(AQUI, 'datos', 'geo')
 
-REGIONES = {  # clave de la página, nombre en el catálogo, nombre INEI, subtítulo, ¿agrupar por zona?
-    'cajamarca': ('Cajamarca', 'CAJAMARCA', 'Jaén, San Ignacio y el departamento de Cajamarca', False),
-    'amazonas': ('Amazonas', 'AMAZONAS', 'Bagua Grande, Bagua y Chachapoyas', False),
-    'sanmartin': ('San Martín', 'SAN MARTIN', 'Alto Mayo, Moyobamba, Lamas y Sisa', True),
+REGIONES = {  # clave de la página, nombre en el catálogo, nombre INEI, subtítulo
+    'cajamarca': ('Cajamarca', 'CAJAMARCA', 'Jaén, San Ignacio y el departamento de Cajamarca'),
+    'amazonas': ('Amazonas', 'AMAZONAS', 'Bagua Grande, Bagua y Chachapoyas'),
+    'sanmartin': ('San Martín', 'SAN MARTIN', 'Alto Mayo, Moyobamba, Lamas y Sisa'),
 }
 # posición de la etiqueta respecto del punto (en píxeles); los lugares nuevos van a la derecha
 DESPLAZA = {'Moyobamba': (8, -4), 'Jepelacio': (8, 12), 'Soritor': (-8, 16), 'Rioja': (-8, 0), 'Alonso de Alvarado': (-8, 4), 'Lamas': (8, 4), 'Tabalosos': (0, -10), 'Shanao': (0, 21),
@@ -28,7 +28,6 @@ DESPLAZA = {'Moyobamba': (8, -4), 'Jepelacio': (8, 12), 'Soritor': (-8, 16), 'Ri
             'Copallín': (8, 6), 'Chachapoyas': (-8, 4), 'Jaén': (-8, 4), 'San Ignacio': (8, 4), 'Tabaconas': (8, 14), 'Cajamarca': (8, 4)}
 ETIQUETAS = {'cajamarca': (-78.75, -6.5), 'amazonas': (-78.08, -4.3), 'sanmartin': (-76.9, -7.2)}
 RIOS_ROTULOS = [('Río Marañón', -77.95, -5.05, 35), ('Río Huallaga', -76.25, -6.95, -62)]
-ORDEN_ZONAS = ['Alto Mayo', 'Moyobamba', 'Lamas', 'Sisa', 'Toda la región']
 
 
 def descargar():
@@ -66,8 +65,32 @@ def orden(r):
         return 999
 
 
-def anios(a):
-    return a.replace('-', ' a ')
+def periodo(a):
+    """«2013-2016» -> [2013, 2016]; «2021» -> [2021, 2021]"""
+    n = [int(x) for x in re.findall(r'\d{4}', a)]
+    return [n[0], n[-1]] if n else [0, 0]
+
+
+def lugares(p, ubic):
+    """Distritos de un proyecto: los que nombra su texto del mapa o, si no nombra ninguno, los de su zona."""
+    region = [u for u in ubic if u['Región'] == p['Región']]
+    corto = lambda u: u['Lugar'].split(' (')[0]
+    # «Cooperativa Bagua Grande» es el nombre de una organización, no el lugar del trabajo
+    limpio = lambda t: re.sub(r'Cooperativa(?: [A-ZÁÉÍÓÚ]\w+)+', '', t)
+
+    def nombrados(texto):
+        hay = []
+        for u in region:
+            n = corto(u)
+            if n == p['Región'] and p['Zona'] != n:
+                continue  # el texto se refiere a la región, no al distrito del mismo nombre
+            if re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w|\s+Grande)', limpio(texto)):
+                hay.append(n)
+        return hay
+
+    hay = nombrados(p.get('Texto en el mapa') or p['Descripción']) or nombrados(p.get('Título en el mapa', ''))
+    return (hay or [corto(u) for u in region if corto(u) == p['Zona']]
+            or [corto(u) for u in region if u.get('Zona del mapa') == p['Zona'] and p['Zona'] != p['Región']])
 
 
 def catalogo():
@@ -90,30 +113,19 @@ def catalogo():
     for c in cat['comps']:
         c['alt'] = alt.get(c['foto'], c['alt'])
 
-    zonas, subs = {}, {}
-    for clave, (nombre, _, sub, agrupar) in REGIONES.items():
-        filas = [p for p in proy if p['Región'] == nombre and si(p.get('En el mapa', 'Sí'))]
-        def item(p):
-            caso = p['Tipo'] == 'Caso destacado'
-            cifra = p['Cifra'] or (p['Años'].split('-')[0] if p['Años'] else '')
-            return [cifra, p.get('Título en el mapa') or p['Organización'], p.get('Texto en el mapa') or p['Descripción'],
-                    p['ID'] if caso else 'trayectoria', p.get('Foto', ''), p.get('Nota de la foto', '')]
-        if agrupar:
-            grupos = {}
-            for p in filas:
-                grupos.setdefault(p['Zona'] or 'Toda la región', []).append(p)
-            claves = sorted(grupos, key=lambda z: ORDEN_ZONAS.index(z) if z in ORDEN_ZONAS else 50)
-            g = []
-            for z in claves:
-                titulo = 'En toda la región' if z == 'Toda la región' else z
-                g.append([titulo, [item(p) for p in grupos[z]]])
-                if z != 'Toda la región':
-                    subs[slug(z)] = z
-            zonas[clave] = [nombre, sub, g]
-        else:
-            zonas[clave] = [nombre, sub, [[None, [item(p) for p in filas]]]]
-    cat['zonas'] = zonas
-    cat['subs'] = subs
+    cat['regiones'] = {k: [v[0], v[2]] for k, v in REGIONES.items()}
+    cat['subs'] = {slug(p['Zona']): p['Zona'] for p in proy
+                   if p['Región'] == REGIONES['sanmartin'][0] and p['Zona'] and p['Zona'] != 'Toda la región'}
+    # recorrido: alimenta la lista, el mapa y la línea de tiempo
+    claves = {v[0]: k for k, v in REGIONES.items()}
+    cat['recorrido'] = sorted([{
+        'id': p['ID'], 'caso': p['Tipo'] == 'Caso destacado', 'cifra': p['Cifra'],
+        'titulo': p.get('Título en el mapa') or p['Organización'],
+        'texto': p.get('Texto en el mapa') or p['Descripción'], 'cargo': p['Cargo'],
+        'foto': p.get('Foto', ''), 'nota': p.get('Nota de la foto', ''),
+        'anios': periodo(p['Años']), 'region': claves[p['Región']], 'zona': p['Zona'],
+        'lugares': lugares(p, ubic),
+    } for p in proy if p['Región'] in claves], key=lambda x: x['anios'][::-1], reverse=True)
     return cat, ubic
 
 
@@ -205,7 +217,8 @@ def mapa_svg(ubic):
         nombre = u['Lugar'].split(' (')[0]
         dx, dy = DESPLAZA.get(nombre, (8, 4))
         ancla = ' text-anchor="end"' if dx < 0 else (' text-anchor="middle"' if dx == 0 else '')
-        partes.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5"/><text x="{x + dx:.1f}" y="{y + dy:.1f}"{ancla}>{nombre}</text>')
+        # desplazamiento en em: la etiqueta conserva su distancia al punto cuando el mapa se acerca
+        partes.append(f'<g data-lugar="{nombre}"><circle cx="{x:.1f}" cy="{y:.1f}" r="4.5"/><text x="{x:.1f}" y="{y:.1f}" dx="{dx / 16:.2f}em" dy="{dy / 16:.2f}em"{ancla}>{nombre}</text></g>')
     partes.append('</g></g></svg>')
     return '\n'.join(partes)
 
